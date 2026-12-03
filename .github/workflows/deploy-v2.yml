@@ -1,17 +1,11 @@
 name: Deploy v2 (GitHub Pages)
 
-# Sincronizza Azure e pubblica dati e applicazione nella V2.
+# Pubblica la v2 a ogni push su main. I dati commesse NON vengono sincronizzati qui:
+# la v2 li legge dal sito attuale (lotgio/INT-APPTASKBI), che ha il suo workflow di sync.
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  pull_request:
-  schedule:
-    - cron: '1-59/5 * * * *'
-
-concurrency:
-  group: v2-deploy-${{ github.ref }}
-  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -33,31 +27,18 @@ jobs:
             echo "::error::Errori di tipo nel codice nuovo: deploy bloccato"
             exit 1
           fi
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install sync dependencies
-        run: pip install pandas pyarrow azure-storage-blob python-dotenv
-      - name: Sync commesse from Azure
-        env:
-          AZURE_STORAGE_ACCOUNT: ${{ secrets.AZURE_STORAGE_ACCOUNT }}
-          AZURE_STORAGE_KEY: ${{ secrets.AZURE_STORAGE_KEY }}
-          AZURE_STORAGE_CONTAINER: ${{ secrets.AZURE_STORAGE_CONTAINER || 'crmreport' }}
-          AZURE_STORAGE_BLOB: ${{ secrets.AZURE_STORAGE_BLOB || 'jobs_complete.parquet' }}
-        run: python sync-jobs.py
       - name: Build
         env:
           VITE_BASE: /INT-APPTASKBI-V2/
-          VITE_JOBS_URL: https://lotgio.github.io/INT-APPTASKBI-V2/jobs.json
-          VITE_RESOURCES_URL: https://lotgio.github.io/INT-APPTASKBI-V2/resources.json
+          VITE_JOBS_URL: https://lotgio.github.io/INT-APPTASKBI/jobs.json
+          VITE_RESOURCES_URL: https://lotgio.github.io/INT-APPTASKBI/resources.json
           VITE_ALLOW_STATIC_JOBS_FALLBACK: "true"
           VITE_SUPABASE_URL: https://teadzgcurjjdbuoohakr.supabase.co
           VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlYWR6Z2N1cmpqZGJ1b29oYWtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0NTk4MDgsImV4cCI6MjA4ODAzNTgwOH0.PqyePbd6FISVUmAi4If41BCM_QpTpCr-7HkhENnE7IE
         run: |
           npm run build
-          python split-published-jobs.py
+          rm -f dist/jobs.json dist/resources.json
       - name: Deploy to GitHub Pages
-        if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
