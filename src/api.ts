@@ -530,7 +530,7 @@ export async function dispatchSyncJobsWorkflowWithToken(token: string): Promise<
     throw new Error("Token GitHub mancante");
   }
 
-  const response = await fetch("https://api.github.com/repos/lotgio/INT-APPTASKBI/actions/workflows/sync-jobs.yml/dispatches", {
+  const response = await fetch("https://api.github.com/repos/lotgio/INT-APPTASKBI-V2/actions/workflows/deploy-v2.yml/dispatches", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
